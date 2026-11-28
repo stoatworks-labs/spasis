@@ -51,6 +51,10 @@ void putChunk( std::vector< unsigned char >& out, const char* type, const std::v
 	putU32( out, (uint32_t)crc );
 }
 
+} // namespace
+
+// Outside the anonymous namespace: Host.cpp, which drives the whole plugin
+// rather than its parts, writes the same PNGs from the same kind of context.
 bool writePng( const std::string& path, int width, int height, const std::vector< unsigned char >& rgba )
 {
 	std::vector< unsigned char > raw;
@@ -110,6 +114,8 @@ CGLContextObj createContext()
 	return context;
 }
 
+namespace
+{
 /**
 	A stereo programme that exercises every display at once.
 

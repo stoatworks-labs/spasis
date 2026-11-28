@@ -110,8 +110,18 @@ float Analyser::release( float previous, float target, float dt ) const
 {
 	if( target >= previous )
 		return target;   // instant attack
-	if( config_.releaseSeconds <= 0.0f || dt <= 0.0f )
+	if( config_.releaseSeconds <= 0.0f )
 		return target;
+
+	// No time passed means no fall, not the whole of it. A zero step is the
+	// host drawing the same instant again for another view (see HostClock.h),
+	// and jumping to target there would drop every falling meter straight to
+	// the signal on the second draw, so that in Resolume the release never
+	// happened at all -- the fleet shipped exactly that in compander. The
+	// first frame needs no special case: the held values start at zero, so it
+	// is an attack.
+	if( dt <= 0.0f )
+		return previous;
 	const float k = std::exp( -dt / config_.releaseSeconds );
 	return target + ( previous - target ) * k;
 }

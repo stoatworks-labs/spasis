@@ -1,0 +1,407 @@
+{
+  "SW Spasis Field": {
+    "kind": "source",
+    "uid": "SP01",
+    "keep": [
+      "Audio Input",
+      "Speakers",
+      "Max Channels",
+      "Audio"
+    ],
+    "presets": [
+      {
+        "name": "Phosphor Scope",
+        "params": {
+          "Shape": "Circle",
+          "Style": "Scope",
+          "Gain": 0.5,
+          "Thickness": 0.25,
+          "Inner Radius": 0.12,
+          "Rotation": 0.5,
+          "Persistence": 0.85,
+          "Hue": 0.333,
+          "Saturation": 0.9,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      },
+      {
+        "name": "Bar Ring",
+        "params": {
+          "Shape": "Circle",
+          "Style": "Bars",
+          "Gain": 0.55,
+          "Thickness": 0.4,
+          "Inner Radius": 0.35,
+          "Rotation": 0.5,
+          "Persistence": 0.4,
+          "Hue": 0.58,
+          "Saturation": 0.7,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      },
+      {
+        "name": "Particle Cloud",
+        "params": {
+          "Shape": "Circle",
+          "Style": "Particles",
+          "Gain": 0.6,
+          "Thickness": 0.2,
+          "Inner Radius": 0.12,
+          "Rotation": 0.5,
+          "Persistence": 0.8,
+          "Hue": 0.8,
+          "Saturation": 0.6,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      },
+      {
+        "name": "Amber Dome",
+        "params": {
+          "Shape": "Half Circle",
+          "Style": "Bars",
+          "Gain": 0.55,
+          "Thickness": 0.35,
+          "Inner Radius": 0.2,
+          "Rotation": 0.5,
+          "Persistence": 0.5,
+          "Hue": 0.08,
+          "Saturation": 0.85,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      },
+      {
+        "name": "Raster Wall",
+        "params": {
+          "Shape": "Raster",
+          "Style": "Bars",
+          "Gain": 0.5,
+          "Thickness": 0.5,
+          "Inner Radius": 0.12,
+          "Rotation": 0.5,
+          "Persistence": 0.3,
+          "Hue": 0.5,
+          "Saturation": 0.5,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      }
+    ]
+  },
+  "SW Spasis Rose": {
+    "kind": "source",
+    "uid": "SP02",
+    "keep": [
+      "Audio Input",
+      "Speakers",
+      "Max Channels",
+      "Audio"
+    ],
+    "presets": [
+      {
+        "name": "Phosphor Scope",
+        "params": {
+          "Shape": "Circle",
+          "Style": "Scope",
+          "Gain": 0.5,
+          "Thickness": 0.25,
+          "Inner Radius": 0.12,
+          "Rotation": 0.5,
+          "Persistence": 0.85,
+          "Hue": 0.333,
+          "Saturation": 0.9,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      },
+      {
+        "name": "Bar Ring",
+        "params": {
+          "Shape": "Circle",
+          "Style": "Bars",
+          "Gain": 0.55,
+          "Thickness": 0.4,
+          "Inner Radius": 0.35,
+          "Rotation": 0.5,
+          "Persistence": 0.4,
+          "Hue": 0.58,
+          "Saturation": 0.7,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      },
+      {
+        "name": "Particle Cloud",
+        "params": {
+          "Shape": "Circle",
+          "Style": "Particles",
+          "Gain": 0.6,
+          "Thickness": 0.2,
+          "Inner Radius": 0.12,
+          "Rotation": 0.5,
+          "Persistence": 0.8,
+          "Hue": 0.8,
+          "Saturation": 0.6,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      },
+      {
+        "name": "Amber Dome",
+        "params": {
+          "Shape": "Half Circle",
+          "Style": "Bars",
+          "Gain": 0.55,
+          "Thickness": 0.35,
+          "Inner Radius": 0.2,
+          "Rotation": 0.5,
+          "Persistence": 0.5,
+          "Hue": 0.08,
+          "Saturation": 0.85,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      },
+      {
+        "name": "Raster Wall",
+        "params": {
+          "Shape": "Raster",
+          "Style": "Bars",
+          "Gain": 0.5,
+          "Thickness": 0.5,
+          "Inner Radius": 0.12,
+          "Rotation": 0.5,
+          "Persistence": 0.3,
+          "Hue": 0.5,
+          "Saturation": 0.5,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      },
+      {
+        "name": "Speaker Lobes",
+        "params": {
+          "Shape": "Circle",
+          "Style": "Bars",
+          "Gain": 0.55,
+          "Thickness": 0.4,
+          "Inner Radius": 0.25,
+          "Rotation": 0.5,
+          "Persistence": 0.5,
+          "Hue": 0.6,
+          "Saturation": 0.75,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Speakers"
+        }
+      }
+    ]
+  },
+  "SW Spasis Width": {
+    "kind": "source",
+    "uid": "SP03",
+    "keep": [
+      "Audio Input",
+      "Speakers",
+      "Max Channels",
+      "Audio"
+    ],
+    "presets": [
+      {
+        "name": "Phosphor Scope",
+        "params": {
+          "Shape": "Circle",
+          "Style": "Scope",
+          "Gain": 0.5,
+          "Thickness": 0.25,
+          "Inner Radius": 0.12,
+          "Rotation": 0.5,
+          "Persistence": 0.85,
+          "Hue": 0.333,
+          "Saturation": 0.9,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      },
+      {
+        "name": "Bar Ring",
+        "params": {
+          "Shape": "Circle",
+          "Style": "Bars",
+          "Gain": 0.55,
+          "Thickness": 0.4,
+          "Inner Radius": 0.35,
+          "Rotation": 0.5,
+          "Persistence": 0.4,
+          "Hue": 0.58,
+          "Saturation": 0.7,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      },
+      {
+        "name": "Particle Cloud",
+        "params": {
+          "Shape": "Circle",
+          "Style": "Particles",
+          "Gain": 0.6,
+          "Thickness": 0.2,
+          "Inner Radius": 0.12,
+          "Rotation": 0.5,
+          "Persistence": 0.8,
+          "Hue": 0.8,
+          "Saturation": 0.6,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      },
+      {
+        "name": "Amber Dome",
+        "params": {
+          "Shape": "Half Circle",
+          "Style": "Bars",
+          "Gain": 0.55,
+          "Thickness": 0.35,
+          "Inner Radius": 0.2,
+          "Rotation": 0.5,
+          "Persistence": 0.5,
+          "Hue": 0.08,
+          "Saturation": 0.85,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      },
+      {
+        "name": "Raster Wall",
+        "params": {
+          "Shape": "Raster",
+          "Style": "Bars",
+          "Gain": 0.5,
+          "Thickness": 0.5,
+          "Inner Radius": 0.12,
+          "Rotation": 0.5,
+          "Persistence": 0.3,
+          "Hue": 0.5,
+          "Saturation": 0.5,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      }
+    ]
+  },
+  "SW Spasis Tonal": {
+    "kind": "source",
+    "uid": "SP04",
+    "keep": [
+      "Audio Input",
+      "Speakers",
+      "Max Channels",
+      "Audio"
+    ],
+    "presets": [
+      {
+        "name": "Phosphor Scope",
+        "params": {
+          "Shape": "Circle",
+          "Style": "Scope",
+          "Gain": 0.5,
+          "Thickness": 0.25,
+          "Inner Radius": 0.12,
+          "Rotation": 0.5,
+          "Persistence": 0.85,
+          "Hue": 0.333,
+          "Saturation": 0.9,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      },
+      {
+        "name": "Bar Ring",
+        "params": {
+          "Shape": "Circle",
+          "Style": "Bars",
+          "Gain": 0.55,
+          "Thickness": 0.4,
+          "Inner Radius": 0.35,
+          "Rotation": 0.5,
+          "Persistence": 0.4,
+          "Hue": 0.58,
+          "Saturation": 0.7,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      },
+      {
+        "name": "Particle Cloud",
+        "params": {
+          "Shape": "Circle",
+          "Style": "Particles",
+          "Gain": 0.6,
+          "Thickness": 0.2,
+          "Inner Radius": 0.12,
+          "Rotation": 0.5,
+          "Persistence": 0.8,
+          "Hue": 0.8,
+          "Saturation": 0.6,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      },
+      {
+        "name": "Amber Dome",
+        "params": {
+          "Shape": "Half Circle",
+          "Style": "Bars",
+          "Gain": 0.55,
+          "Thickness": 0.35,
+          "Inner Radius": 0.2,
+          "Rotation": 0.5,
+          "Persistence": 0.5,
+          "Hue": 0.08,
+          "Saturation": 0.85,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      },
+      {
+        "name": "Raster Wall",
+        "params": {
+          "Shape": "Raster",
+          "Style": "Bars",
+          "Gain": 0.5,
+          "Thickness": 0.5,
+          "Inner Radius": 0.12,
+          "Rotation": 0.5,
+          "Persistence": 0.3,
+          "Hue": 0.5,
+          "Saturation": 0.5,
+          "Brightness": 1.0,
+          "Background": 0.0,
+          "Lobes": "Field"
+        }
+      }
+    ]
+  }
+}

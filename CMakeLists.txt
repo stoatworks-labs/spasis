@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(Spasis VERSION 0.1.2 LANGUAGES C CXX)
+project(Spasis VERSION 0.1.3 LANGUAGES C CXX)
 
 #-----------------------------------------------------------------------------
 # Architecture. Must sit immediately after project() and before any target
@@ -67,6 +67,8 @@ add_library(spasis_core OBJECT
     source/render/Canvas.h          source/render/Canvas.cpp
     source/render/ScopeBuffer.h     source/render/ScopeBuffer.cpp
     source/render/GLState.h
+    source/ArenaPresets.h
+    source/ArenaPresets.cpp
 )
 
 target_compile_definitions(spasis_core PUBLIC SPASIS_VERSION="v${PROJECT_VERSION}")
@@ -76,6 +78,13 @@ target_include_directories(spasis_core PUBLIC
 )
 target_link_libraries(spasis_core PUBLIC ffgl::sdk)
 set_target_properties(spasis_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# Arena-native presets (presets/arena/**.xml, built by arena_presets.py),
+# written into Resolume's preset folder on first load under a ledger keyed by
+# SP01. See source/ArenaPresets.h.
+# Anywhere but Resolume it writes nothing.
+include(cmake/ArenaPresets.cmake)
+arena_presets_embed(spasis_core "${CMAKE_CURRENT_SOURCE_DIR}/presets/arena" SP01)
 
 #-----------------------------------------------------------------------------
 # Platform audio. miniaudio picks its own backend, but it does not link the
@@ -140,7 +149,7 @@ spasis_add_plugin(SpasisBalance source/sources/SpasisBalance.cpp
 if(SPASIS_BUILD_TOOLS)
     add_executable(sptest tools/sptest/Invariants.cpp tools/sptest/Params.cpp tools/sptest/Devices.cpp)
     if(APPLE)
-        target_sources(sptest PRIVATE tools/sptest/Shaders.cpp tools/sptest/Render.cpp)
+        target_sources(sptest PRIVATE tools/sptest/Shaders.cpp tools/sptest/Render.cpp tools/sptest/Host.cpp)
         # zlib ships with the OS, which is why the PNG writer is fifty lines in
         # the harness rather than a vendored dependency.
         target_link_libraries(sptest PRIVATE z)

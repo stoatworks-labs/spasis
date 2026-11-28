@@ -766,10 +766,19 @@ void main()
 	// approaches 1 without reaching it.
 	float level = 1.0 - exp( -energy * 2.0 );
 
-	vec3 rgb = mix( background.rgb, foreground.rgb, level );
+	// The trace over the background, composited premultiplied: that is the
+	// form in which "over" is a plain mix.
+	vec3 premul = mix( background.rgb * background.a, foreground.rgb * foreground.a, level );
 	float a = mix( background.a, foreground.a, level );
 
-	fragColour = vec4( rgb * a, a );
+	// ...and handed out STRAIGHT, as the very last step. Resolume reads a
+	// source's pixels as straight colour (measured in Arena 7.29: 0.5-alpha
+	// white written premultiplied reads 64/255, not 128), so premultiplied
+	// output has its alpha applied twice. This used to say the opposite and
+	// write rgb * a; at the default Background of 0 every soft pixel of the
+	// trace -- the whole of its persistence -- came out darkened by its alpha
+	// squared.
+	fragColour = vec4( a > 1.0e-4 ? premul / a : vec3( 0.0 ), a );
 }
 `;
 
@@ -1005,11 +1014,12 @@ function createRenderer(gl) {
       }
 
       const [r, g, b] = hsv(params.get('hue'), params.get('saturation'), params.get('brightness'));
-      // The composite writes PREMULTIPLIED alpha -- Resolume composites
-      // premultiplied, and returning straight alpha makes every edge darker
-      // than it should be against anything but black.
+      // The composite writes STRAIGHT colour, which is what Resolume reads
+      // from a source. Laid over the clip standing in for the layer below, as
+      // Resolume lays it, and into this premultiplied canvas: colour weighted
+      // by its own alpha, alpha by the usual "over".
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       compositeShader.use();
       bindTexture(gl, 0, accum[current].texture);
       compositeShader.setSampler('accumTexture', 0);

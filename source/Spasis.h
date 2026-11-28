@@ -2,6 +2,7 @@
 
 #include <FFGLSDK.h>
 
+#include "HostClock.h"
 #include "StoatworksAboutParams.h"
 
 #include "analysis/Analyser.h"
@@ -62,8 +63,21 @@ public:
 
 	FFResult SetTime( double time ) override;
 
+	/// Declare the host clock's unit instead of measuring it: the harness draws
+	/// as fast as the GPU allows, so there is no real frame rate to measure it
+	/// against. 1.0 is seconds, said out loud.
+	void setClockScaleForTest( double scale ) { clock_.setScaleForTest( scale ); }
+
+	/// 1.0 seconds, 0.001 milliseconds, 0.0 not yet decided.
+	double clockScaleForTest() const { return clock_.scale(); }
+
+	/// How far the last draw moved everything on, in seconds.
+	float frameIntervalForTest() const { return clock_.interval(); }
+
 private:
-	void        refreshDevices();
+	/// Fill deviceNames_ from the process's device list; `rescan` asks the OS
+	/// again (Rescan Inputs) rather than reusing the first instance's answer.
+	void        refreshDevices( bool rescan = false );
 	void        applyInput();
 	Layout      chosenLayout( int channels ) const;
 	ViewParams  viewParams( float aspect ) const;
@@ -83,15 +97,12 @@ private:
 	int                        openedIndex_ = -1;
 	bool                       inputDirty_  = true;
 
-	// Host time. Resolume sends MILLISECONDS and the FFGL header never says so;
-	// harnesses send seconds. Consuming it raw runs a thousand times fast in
-	// one of the two and no offline test can catch it, so the unit is detected
-	// from the first plausible frame delta.
-	double hostTime_     = 0.0;
-	double lastHostTime_ = -1.0;
-	double timeScale_    = 0.0;   ///< 0 until decided; then 1.0 or 0.001
-	double elapsed_      = 0.0;
-	float  interval_     = 1.0f / 60.0f;
+	// Host time, raw. Resolume sends MILLISECONDS and the FFGL header never
+	// says so; harnesses send seconds. HostClock decides which, and whether a
+	// draw is a new frame at all -- see HostClock.h. Negative until the host
+	// has called SetTime, which is not the same as it having sent zero.
+	double    hostTime_ = -1.0;
+	HostClock clock_;
 
 	int lastChannels_ = 0;
 	int lastShape_    = -1;

@@ -11,10 +11,12 @@
 	If any of them move, the generalisation is broken, however good the picture
 	looks.
 */
+#include "../../source/HostClock.h"
 #include "../../source/analysis/Analyser.h"
 #include "../../source/audio/Ring.h"
 #include "../../source/render/Builder.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -368,6 +370,160 @@ int testRing()
 	check( ring.overwritten() == 1536, "overwrite count is exact", (double)ring.overwritten(), 1536.0, 0 );
 	return failures;
 }
+
+//---------------------------------------------------------------------------
+
+/**
+	Every host shape that has bitten the fleet, played into HostClock with a
+	synthetic wall clock -- so a three-second stall costs no time, and the
+	answer cannot depend on how busy the machine is.
+
+	Resolume's own shape is measured, not assumed: milliseconds, and every
+	instant drawn more than once with SetTime unchanged between (Arena 7.29).
+	The join with the plugin's real SetTime and steady_clock is `--clock`'s
+	other half, in Host.cpp.
+*/
+int testClock()
+{
+	std::puts( "\nThe host's clock: its unit, its repeats, its stalls" );
+	const double sixtieth = 1.0 / 60.0;
+
+	// Resolume: milliseconds at 50 fps, each instant drawn three times -- the
+	// preview, the output, a thumbnail -- a fraction of a millisecond apart.
+	{
+		HostClock clock;
+		double    host = 734512.0, wall = 10.0;
+		float     first = -1.0f, repeats = 0.0f;
+		for( int f = 0; f < 12; ++f )
+		{
+			for( int pass = 0; pass < 3; ++pass )
+			{
+				clock.update( host, wall + 0.0002 * pass );
+				if( f == 11 && pass == 0 )
+					first = clock.interval();
+				if( f == 11 && pass > 0 )
+					repeats = std::max( repeats, clock.interval() );
+			}
+			host += 20.0;
+			wall += 0.020;
+		}
+		near( clock.scale(), 0.001, 0.0, "Resolume's clock is read as milliseconds" );
+		near( first, 0.020, 1.0e-6, "its first draw of a frame steps 20 ms" );
+		near( repeats, 0.0, 0.0, "its second and third draw step nothing" );
+	}
+
+	// A seconds host that stalls for three seconds loading the composition.
+	// One step of 3.0 used to settle "milliseconds" for ever, and every frame
+	// after it then moved the display on by a thousandth of what it should.
+	{
+		HostClock clock;
+		double    host = 0.0, wall = 0.0;
+		clock.update( host, wall );
+		host += 3.0;
+		wall += 3.0;
+		clock.update( host, wall );
+		for( int f = 0; f < 10; ++f )
+		{
+			host += sixtieth;
+			wall += sixtieth;
+			clock.update( host, wall );
+		}
+		near( clock.scale(), 1.0, 0.0, "a seconds host that stalled at load: seconds" );
+		near( clock.interval(), sixtieth, 1.0e-6, "  ...and a 60 fps frame steps a sixtieth" );
+	}
+
+	// A milliseconds host whose first two calls come 0.3 apart while it is
+	// still loading. That one step used to settle "seconds" for ever: a
+	// thousand times fast, so every frame hit the 0.25 s cap.
+	{
+		HostClock clock;
+		double    host = 734512.0, wall = 10.0;
+		clock.update( host, wall );
+		clock.update( host + 0.3, wall + 0.0001 );
+		host += 0.3;
+		for( int f = 0; f < 10; ++f )
+		{
+			host += 20.0;
+			wall += 0.020;
+			clock.update( host, wall );
+		}
+		near( clock.scale(), 0.001, 0.0, "a ms host that stuttered at load: milliseconds" );
+		near( clock.interval(), 0.020, 1.0e-6, "  ...and a 50 fps frame steps 20 ms, not the cap" );
+	}
+
+	// Until four frames agree it runs on the real clock: right in rate, where
+	// assuming either unit is wrong by a thousand for one host or the other.
+	{
+		HostClock clock;
+		double    host = 734512.0, wall = 10.0;
+		double    worst = 0.0;
+		for( int f = 0; f < 4; ++f )
+		{
+			clock.update( host, wall );
+			if( f >= 1 )
+				worst = std::max( worst, std::fabs( clock.interval() - 0.020 ) );
+			host += 20.0;
+			wall += 0.020;
+		}
+		near( clock.scale(), 0.0, 0.0, "three frames are not enough to settle it" );
+		near( worst, 0.0, 1.0e-6, "  ...and meanwhile a 50 fps frame steps 20 ms" );
+	}
+
+	// A host that never calls SetTime still animates, at the real rate.
+	{
+		HostClock clock;
+		double    wall = 10.0;
+		for( int f = 0; f < 6; ++f )
+		{
+			clock.update( -1.0, wall );
+			wall += 0.025;
+		}
+		near( clock.interval(), 0.025, 1.0e-6, "no SetTime at all: a 40 fps draw steps 25 ms" );
+	}
+
+	// A clock that stops: up to kMaxRepeats draws are the same instant, and
+	// past that every draw counts again with the last real step, because the
+	// audio is live whatever the transport is doing.
+	{
+		HostClock clock;
+		clock.setScaleForTest( 1.0 );
+		double host = 2.0;
+		for( int f = 0; f < 5; ++f )
+		{
+			clock.update( host, 0.0 );
+			host += sixtieth;
+		}
+		host -= sixtieth;
+		int   repeats = 0;
+		float after   = 0.0f;
+		for( int n = 0; n < 20; ++n )
+		{
+			clock.update( host, 0.0 );
+			repeats += clock.repeated() ? 1 : 0;
+			after = clock.interval();
+		}
+		near( repeats, HostClock::kMaxRepeats, 0.0, "a stopped clock: this many draws are repeats" );
+		near( after, sixtieth, 1.0e-6, "  ...then each counts again, with the last step" );
+	}
+
+	// A loop or a scrub back is still a frame, never a negative one, and a
+	// seek forward is held to the cap.
+	{
+		HostClock clock;
+		clock.setScaleForTest( 1.0 );
+		double host = 30.0;
+		for( int f = 0; f < 5; ++f )
+		{
+			clock.update( host, 0.0 );
+			host += sixtieth;
+		}
+		clock.update( host - 10.0, 0.0 );
+		near( clock.interval(), sixtieth, 1.0e-6, "a loop back steps the last real frame" );
+		clock.update( host + 5.0, 0.0 );
+		near( clock.interval(), HostClock::kMaxStep, 1.0e-6, "a seek forward is held to the 0.25 s cap" );
+	}
+	return failures;
+}
 } // namespace
 
 int checkParams( int& checks );
@@ -378,10 +534,18 @@ int checkShaders();
 int renderSheet( const std::string& directory, int channels );
 int renderMovie( const std::string& shot, double seconds, int channels,
                  int width, int height, float hue );
+int checkAlpha( int& checks );
+int checkRepeat( int& checks );
+int checkHostClock( int& checks );
+int renderFrame( int argc, char** argv );
 #else
 int checkShaders() { return 0; }
 int renderSheet( const std::string&, int ) { return 0; }
 int renderMovie( const std::string&, double, int, int, int, float ) { return 0; }
+int checkAlpha( int& ) { return 0; }
+int checkRepeat( int& ) { return 0; }
+int checkHostClock( int& ) { return 0; }
+int renderFrame( int, char** ) { return 1; }
 #endif
 
 int main( int argc, char** argv )
@@ -439,6 +603,37 @@ int main( int argc, char** argv )
 		std::puts( "\nWhat the host will be told about the parameters" );
 		failures += checkParams( checks );
 	}
+
+	if( all || only == "--clock" )
+		testClock();
+
+	// The plugin itself, driven as a host drives it. These need a GL context,
+	// so --offline skips them -- and says so, as it does for the shaders.
+	if( ( all && !offline ) || only == "--alpha" )
+	{
+		std::puts( "\nThe host reads a source's pixels straight" );
+		failures += checkAlpha( checks );
+	}
+	if( ( all && !offline ) || only == "--repeat" )
+	{
+		std::puts( "\nThe same instant drawn three times is still one frame" );
+		failures += checkRepeat( checks );
+	}
+	if( ( all && !offline ) || only == "--clock" )
+	{
+		std::puts( "\nThe host clock's unit, through SetTime, against the real clock" );
+		failures += checkHostClock( checks );
+	}
+	if( offline )
+		std::puts( "\nThe plugin NOT driven as a host -- offline run\n"
+		           "  (--alpha, --repeat and the SetTime half of --clock need a GL context)" );
+
+	//   sptest --frame <out.png> [--display D] [--frames N] [--repeat N] [--set Name=value]...
+	//
+	// One take through the whole plugin, for looking at and for verify.sh's
+	// byte comparison. See renderFrame in Host.cpp.
+	if( only == "--frame" )
+		return renderFrame( argc, argv );
 
 	if( only == "--devices" )
 	{

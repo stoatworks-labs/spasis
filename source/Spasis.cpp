@@ -1,11 +1,15 @@
 #include "Spasis.h"
+#include "ArenaPresets.h"
 
 #include "Diag.h"
 #include "render/GLState.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <mutex>
 #include <string>
+#include <vector>
 
 using namespace ffglex;
 
@@ -34,6 +38,47 @@ constexpr int kMaxDevices = 15;
 /// an empty element name as a blank row, so the menu ended in a run of thirteen
 /// blank lines that looked like a broken plugin.
 constexpr const char* kEmptySlot = "(none)";
+
+/// The real clock, for HostClock to measure the host's against. Steady rather
+/// than system, so nothing here moves when the machine's clock is corrected.
+double wallSeconds()
+{
+	using namespace std::chrono;
+	static const steady_clock::time_point start = steady_clock::now();
+	return duration_cast< duration< double > >( steady_clock::now() - start ).count();
+}
+
+/// The capture devices' names: listed by the first instance this process
+/// makes, and again only when someone presses Rescan Inputs.
+///
+/// ☠️ Never in every constructor. Listing them starts a miniaudio context and
+/// asks the OS, which takes 20 to 30 ms on macOS, and **Arena 7.29 tears a
+/// plugin down on its main thread while it is building the next instance on
+/// another**. Opening a source from a preset does exactly that every time: the
+/// old instance goes, `FF_DEINITIALISE` deletes the SDK's prototype in the
+/// middle of `instantiateGL`, which then reads a null `s_pPrototype` the moment
+/// the constructor returns, and Arena is gone (EXC_BAD_ACCESS at 0x8, in
+/// instantiateGL, on the Composition Controller thread). Every release up to
+/// 0.1.2 did it; no other plugin in the fleet does, because no other spends
+/// milliseconds constructing. Measured with the race in Arena: a constructor of
+/// 16 ms was overtaken by the teardown at 11 ms. A constructor that takes
+/// microseconds leaves that race nowhere to land.
+std::vector< std::string > captureDeviceNames( bool rescan )
+{
+	static std::mutex                 mutex;
+	static std::vector< std::string > names;
+	static bool                       listed = false;
+
+	std::lock_guard< std::mutex > lock( mutex );
+	if( rescan || !listed )
+	{
+		names.clear();
+		for( const DeviceInfo& device : Capture::enumerate() )
+			names.push_back( device.name );
+		listed = true;
+	}
+	return names;
+}
 
 void hsbToRgb( float h, float s, float b, float out[ 3 ] )
 {
@@ -140,9 +185,14 @@ SpasisPlugin::SpasisPlugin( Display display ) : display_( display )
 	for( const auto& button : stoatworks::about::buttons() )
 		SetParamInfo( aboutId++, button.label, FF_TYPE_EVENT, false );
 
+
+	// Resolume's own preset menu: write the bundled presets into its preset
+	// folder before Arena reads it. Once per process; nothing outside Resolume.
+	diag::init();
+	stoatworks::arena_presets::installBundled( &spasis::diag::info );
 }
 
-void SpasisPlugin::refreshDevices()
+void SpasisPlugin::refreshDevices( bool rescan )
 {
 	deviceNames_.clear();
 
@@ -153,11 +203,11 @@ void SpasisPlugin::refreshDevices()
 	// spectrum; the three directional plugins say so on screen.
 	deviceNames_.push_back( "Resolume (mono)" );
 
-	for( const DeviceInfo& device : Capture::enumerate() )
+	for( const std::string& name : captureDeviceNames( rescan ) )
 	{
 		if( (int)deviceNames_.size() > kMaxDevices )
 			break;
-		std::string label = device.name;
+		std::string label = name;
 		if( label.size() > 30 )
 			label = label.substr( 0, 30 );
 		deviceNames_.push_back( label );
@@ -217,7 +267,7 @@ ViewParams SpasisPlugin::viewParams( float aspect ) const
 
 float SpasisPlugin::frameInterval()
 {
-	return interval_;
+	return clock_.interval();
 }
 
 FFResult SpasisPlugin::InitGL( const FFGLViewportStruct* viewport )
@@ -251,18 +301,10 @@ FFResult SpasisPlugin::DeInitGL()
 
 FFResult SpasisPlugin::SetTime( double time )
 {
-	// Decide the unit once, from the first delta that could only be one of
-	// them. Resolume at 50 fps sends steps of 20.0; a harness sends 0.0167.
-	if( lastHostTime_ >= 0.0 && timeScale_ == 0.0 )
-	{
-		const double delta = time - lastHostTime_;
-		if( delta > 0.001 && delta < 0.5 )
-			timeScale_ = 1.0;
-		else if( delta >= 2.0 && delta < 500.0 )
-			timeScale_ = 0.001;
-	}
-	lastHostTime_ = time;
-	hostTime_     = time;
+	// Only recorded. The unit is decided per DRAW, against the wall clock, in
+	// HostClock: deciding it here, from the step between two calls, is what
+	// used to let one odd step at load settle it for ever.
+	hostTime_ = time;
 	return FF_SUCCESS;
 }
 
@@ -272,16 +314,12 @@ FFResult SpasisPlugin::ProcessOpenGL( ProcessOpenGLStruct* gl )
 	saved.Capture();
 
 	//-- Timing --------------------------------------------------------------
-	const double scaled = hostTime_ * ( timeScale_ != 0.0 ? timeScale_ : 1.0 );
-	if( elapsed_ > 0.0 && scaled > elapsed_ )
-	{
-		const double delta = scaled - elapsed_;
-		// A host that seeks, loops or drops a second of frames must not be
-		// allowed to advance the ballistics by that whole gap -- the display
-		// would jump to silence and climb back.
-		interval_ = (float)std::min( 0.25, delta );
-	}
-	elapsed_ = ( scaled > 0.0 ) ? scaled : ( elapsed_ + interval_ );
+	// The unit, the 0.25 s cap, and whether this is a new frame at all: see
+	// HostClock.h. On a repeat the interval is zero, so the ballistics hold
+	// and the persistence is redrawn rather than decayed and added to again.
+	clock_.update( hostTime_, wallSeconds() );
+	const double elapsed  = clock_.now();
+	const bool   repeated = clock_.repeated();
 
 	//-- Audio ---------------------------------------------------------------
 	applyInput();
@@ -307,11 +345,11 @@ FFResult SpasisPlugin::ProcessOpenGL( ProcessOpenGLStruct* gl )
 		if( info != nullptr )
 			for( int i = 0; i < kHostFFTBins && i < (int)info->elements.size(); ++i )
 				bins[ i ] = info->elements[ i ].value;
-		frame = &analyser_.analyseHostFFT( bins, kHostFFTBins, elapsed_, frameInterval() );
+		frame = &analyser_.analyseHostFFT( bins, kHostFFTBins, elapsed, frameInterval() );
 	}
 	else
 	{
-		frame = &analyser_.analyse( capture_.ring(), elapsed_, frameInterval() );
+		frame = &analyser_.analyse( capture_.ring(), elapsed, frameInterval() );
 	}
 
 	//-- Build ---------------------------------------------------------------
@@ -372,8 +410,10 @@ FFResult SpasisPlugin::ProcessOpenGL( ProcessOpenGLStruct* gl )
 	const float halfLife = 0.02f + params_[ PT_PERSIST ] * params_[ PT_PERSIST ] * 2.0f;
 	const float decay    = std::exp( -frameInterval() / halfLife );
 
+	// A repeat deposits nothing and decays nothing: it is the frame already
+	// drawn, drawn again for another view.
 	canvas_.render( mesh_, graticule_, view, gl != nullptr ? gl->HostFBO : 0, width, height,
-					decay, foreground, background );
+					decay, foreground, background, !repeated );
 
 	saved.Restore();
 	return FF_SUCCESS;
@@ -391,7 +431,7 @@ FFResult SpasisPlugin::SetFloatParameter( unsigned int index, float value )
 	{
 		if( value > 0.5f )
 		{
-			refreshDevices();
+			refreshDevices( true );
 			for( int i = 0; i <= kMaxDevices; ++i )
 				SetParamElementInfo( PT_INPUT, i,
 									 ( i < (int)deviceNames_.size() ) ? deviceNames_[ i ].c_str() : kEmptySlot,

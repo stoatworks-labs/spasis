@@ -35,10 +35,17 @@ public:
 		brighter than the trace, and brighter still the longer the persistence
 		is set. Drawing them over the top instead keeps them at exactly the
 		intensity asked for, whatever else is happening.
+
+		`deposit` false is the same instant drawn again -- Resolume renders one
+		instant for its preview, its output and a thumbnail. The history is
+		composited as it stands, neither decayed nor added to: doing both on
+		every draw made the trails in Arena a fraction of their set length and
+		brighter than intended. A pending clear is still honoured, because the
+		history it drops is a picture of an instrument no longer on screen.
 	*/
 	void render( const Mesh& mesh, const Mesh& graticule, const ViewParams& view, GLuint destFBO,
 				 GLsizei width, GLsizei height, float decay,
-				 const float foreground[ 4 ], const float background[ 4 ] );
+				 const float foreground[ 4 ], const float background[ 4 ], bool deposit = true );
 
 	/// Drop the persistence. Called when something changes that would make the
 	/// history a lie -- a new device, a different channel count, a geometry

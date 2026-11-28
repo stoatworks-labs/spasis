@@ -1,0 +1,530 @@
+{
+  "SW Spasis Field": {
+    "uid": "SP01",
+    "kind": "source",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Audio Input",
+        "type": "kept"
+      },
+      {
+        "name": "Speakers",
+        "type": "kept"
+      },
+      {
+        "name": "Max Channels",
+        "type": "kept"
+      },
+      {
+        "name": "Shape",
+        "type": "choice",
+        "options": [
+          "Circle",
+          "Half Circle",
+          "Raster"
+        ],
+        "default": "Circle",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Style",
+        "type": "choice",
+        "options": [
+          "Scope",
+          "Bars",
+          "Particles"
+        ],
+        "default": "Scope",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Gain",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Thickness",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.30000001192092896
+      },
+      {
+        "name": "Inner Radius",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.11999999731779099
+      },
+      {
+        "name": "Rotation",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Persistence",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6000000238418579
+      },
+      {
+        "name": "Hue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Saturation",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6499999761581421
+      },
+      {
+        "name": "Brightness",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Background",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Lobes",
+        "type": "choice",
+        "options": [
+          "Field",
+          "Speakers"
+        ],
+        "default": "Field",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Audio",
+        "type": "kept"
+      }
+    ]
+  },
+  "SW Spasis Rose": {
+    "uid": "SP02",
+    "kind": "source",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Audio Input",
+        "type": "kept"
+      },
+      {
+        "name": "Speakers",
+        "type": "kept"
+      },
+      {
+        "name": "Max Channels",
+        "type": "kept"
+      },
+      {
+        "name": "Shape",
+        "type": "choice",
+        "options": [
+          "Circle",
+          "Half Circle",
+          "Raster"
+        ],
+        "default": "Circle",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Style",
+        "type": "choice",
+        "options": [
+          "Scope",
+          "Bars",
+          "Particles"
+        ],
+        "default": "Scope",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Gain",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Thickness",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.30000001192092896
+      },
+      {
+        "name": "Inner Radius",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.11999999731779099
+      },
+      {
+        "name": "Rotation",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Persistence",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6000000238418579
+      },
+      {
+        "name": "Hue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Saturation",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6499999761581421
+      },
+      {
+        "name": "Brightness",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Background",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Lobes",
+        "type": "choice",
+        "options": [
+          "Field",
+          "Speakers"
+        ],
+        "default": "Field",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Audio",
+        "type": "kept"
+      }
+    ]
+  },
+  "SW Spasis Width": {
+    "uid": "SP03",
+    "kind": "source",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Audio Input",
+        "type": "kept"
+      },
+      {
+        "name": "Speakers",
+        "type": "kept"
+      },
+      {
+        "name": "Max Channels",
+        "type": "kept"
+      },
+      {
+        "name": "Shape",
+        "type": "choice",
+        "options": [
+          "Circle",
+          "Half Circle",
+          "Raster"
+        ],
+        "default": "Circle",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Style",
+        "type": "choice",
+        "options": [
+          "Scope",
+          "Bars",
+          "Particles"
+        ],
+        "default": "Scope",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Gain",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Thickness",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.30000001192092896
+      },
+      {
+        "name": "Inner Radius",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.11999999731779099
+      },
+      {
+        "name": "Rotation",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Persistence",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6000000238418579
+      },
+      {
+        "name": "Hue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Saturation",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6499999761581421
+      },
+      {
+        "name": "Brightness",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Background",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Lobes",
+        "type": "choice",
+        "options": [
+          "Field",
+          "Speakers"
+        ],
+        "default": "Field",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Audio",
+        "type": "kept"
+      }
+    ]
+  },
+  "SW Spasis Tonal": {
+    "uid": "SP04",
+    "kind": "source",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Audio Input",
+        "type": "kept"
+      },
+      {
+        "name": "Speakers",
+        "type": "kept"
+      },
+      {
+        "name": "Max Channels",
+        "type": "kept"
+      },
+      {
+        "name": "Shape",
+        "type": "choice",
+        "options": [
+          "Circle",
+          "Half Circle",
+          "Raster"
+        ],
+        "default": "Circle",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Style",
+        "type": "choice",
+        "options": [
+          "Scope",
+          "Bars",
+          "Particles"
+        ],
+        "default": "Scope",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Gain",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Thickness",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.30000001192092896
+      },
+      {
+        "name": "Inner Radius",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.11999999731779099
+      },
+      {
+        "name": "Rotation",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Persistence",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6000000238418579
+      },
+      {
+        "name": "Hue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Saturation",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6499999761581421
+      },
+      {
+        "name": "Brightness",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Background",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Lobes",
+        "type": "choice",
+        "options": [
+          "Field",
+          "Speakers"
+        ],
+        "default": "Field",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Audio",
+        "type": "kept"
+      }
+    ]
+  }
+}

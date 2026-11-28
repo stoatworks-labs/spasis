@@ -40,6 +40,34 @@ echo
 echo "== invariants =="
 "./$BUILD/sptest"
 
+if [[ "$( uname -s )" == "Darwin" ]]; then
+	echo
+	echo "== repeat: the same instant drawn three times is still one frame =="
+	# Resolume renders each instant for its preview, its output and a thumbnail
+	# with SetTime unchanged, and before 0.1.3 every one of those draws decayed
+	# the persistence, deposited the trace again and stepped the meters. The
+	# invariants above compare in memory; this goes through --frame and the PNG
+	# on disk, with settings they do not use, and compares to the byte.
+	repeat_dir="$( mktemp -d )"
+	repeat_ok=1
+	for settings in "--fps 50 --set Shape=1 --set Style=1" \
+		"--set Gain=0.9 --set Thickness=0.8 --set Persistence=0.7" \
+		"--set Style=2 --set Shape=2 --set Background=0.5"; do
+		# shellcheck disable=SC2086 -- the settings are meant to split
+		"./$BUILD/sptest" --frame "$repeat_dir/once.png" $settings >/dev/null || repeat_ok=0
+		# shellcheck disable=SC2086
+		"./$BUILD/sptest" --frame "$repeat_dir/thrice.png" $settings --repeat 3 >/dev/null || repeat_ok=0
+		if cmp -s "$repeat_dir/once.png" "$repeat_dir/thrice.png"; then
+			printf '   same picture: %s\n' "$settings"
+		else
+			printf '   *** drawing each frame three times changed the picture: %s\n' "$settings"
+			repeat_ok=0
+		fi
+	done
+	rm -rf "$repeat_dir"
+	(( repeat_ok )) || exit 1
+fi
+
 echo
 echo "== contact sheet =="
 mkdir -p docs/sheet
@@ -106,6 +134,25 @@ if [[ "$( uname -s )" == "Darwin" ]]; then
 		# unrun from every worktree.
 		echo "   skipped: ffgltest not built ($SWEEP) -- plugMain is UNVERIFIED"
 	fi
+fi
+
+# ---------------------------------------------------------------------------
+# Resolume's own preset menu.
+#
+# presets/arena.json is written by hand (spasis has no Preset control), and the XML CMake compiles in is built from presets/arena.json by
+# stoatworks-backend/resolume-presets. It must be current. The kit lives outside
+# this repo, so a machine without the backend checkout skips that half.
+# ---------------------------------------------------------------------------
+echo
+echo "== Arena presets =="
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [[ ! -f "$KIT" ]]; then
+	echo "   skipped: no kit at $KIT -- presets/arena/**.xml is UNCHECKED"
+elif python3 "$KIT" build . --check >/dev/null 2>&1; then
+	echo "   presets/arena/**.xml agrees with presets/arena.json"
+else
+	echo "   presets/arena/**.xml is stale: run $KIT build ."
+	exit 1
 fi
 
 echo
