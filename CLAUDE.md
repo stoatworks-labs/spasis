@@ -14,8 +14,16 @@ Read `AGENTS.md` before changing the field law or the analysis.
 
 ## Verify
 - Everything: `tools/verify.sh`
-- The invariants: `./build/sptest`
-- One group: `./build/sptest --field` (also `--width --fft --lfe --ring --fallback --shaders`)
+- The invariants: `./build/sptest` (325 checks; `--offline` is the 309 that
+  need no GL context, and says what it skipped)
+- One group: `./build/sptest --field` (also `--width --fft --lfe --ring --fallback --shaders
+  --graticule --params --clock`, and the GL-only `--alpha --repeat`)
+- The whole plugin as a host drives it, to a PNG:
+  `./build/sptest --frame out.png [--display D] [--frames N] [--repeat N] [--set Name=value]...`.
+  `verify.sh` renders three settings with `--repeat 1` and `--repeat 3` and
+  compares the files to the byte (macOS only).
+- Resolume's preset menu: `verify.sh` runs the kit's `build . --check` (skipped,
+  and says so, without the stoatworks-backend checkout)
 - Pictures: `./build/sptest --sheet docs/sheet 2` (and `... 6` for surround)
 - Video frames: `./build/sptest --movie <shot> [secs] [chans] [w] [h] [hue]` —
   raw RGBA on stdout for ffmpeg. Shot names are the contact sheet's, from one
@@ -23,7 +31,54 @@ Read `AGENTS.md` before changing the field law or the analysis.
   **Nothing else may print to stdout in this mode.**
 - Instantiate sweep: `../resolume-ofx-bridge/build/ffgltest "build/Spasis Field.bundle"`
 
+## Presets in Resolume's own menu
+From 0.1.3 each source writes Arena-only presets into
+`Documents/Resolume Arena/Presets/Sources/SW Spasis <Name>/` on first load in
+Arena or Avenue: Phosphor Scope, Bar Ring, Particle Cloud, Amber Dome and
+Raster Wall on all four, plus Speaker Lobes on Rose.
+- There is no Preset control, so there is no `Presets.h` and no table script:
+  `presets/arena.json` is written **by hand**.
+- After editing it: `python3 ~/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py build .`
+  writes `presets/arena/**.xml`, which CMake compiles in
+  (`arena_presets_embed(spasis_core … SP01)` in `CMakeLists.txt`).
+  `tools/verify.sh` checks the XML is current.
+- `keep` is Audio Input, Speakers, Max Channels and the host's `Audio` buffer.
+  The kit writes every control it isn't told to keep at its default, so a
+  preset never touches the audio routing because those four are kept.
+- `Lobes` is declared on all four sources so the ids line up; only Rose uses it.
+- `source/ArenaPresets.{h,cpp}` and `cmake/ArenaPresets.cmake` are vendored:
+  fix the master and re-run `resolume-presets/sync.sh`. `installBundled` is
+  called at the end of the constructor; it works once per process, never
+  deletes, never overwrites a file it didn't write, and keeps its ledger in
+  Application Support / %APPDATA%. `STOATWORKS_ARENA_PRESETS=off` stops it.
+- In Arena 7.29 on macOS every one is listed and recalls exactly what
+  arena.json asks for (`arena_presets.py check`), and four runs of that check
+  opened every preset with no crash. On Windows: in Arena 7.27.1 in a virtual machine with no graphics card, the CI build loads all four plugins with their 22 controls as they should be, draws, and lists all 21 presets, each recalling exactly, with no crash (the old builds weren't tried there).
+
 ## Notes
+- ☠️ **The constructor must stay fast.** Arena 7.29 deinitialises a plugin on
+  one thread while it instantiates the next on another; opening a source from
+  a preset does that every time. Up to 0.1.2 the constructor listed the capture
+  devices (20–30 ms), `FF_DEINITIALISE` deleted the SDK's prototype mid
+  `instantiateGL`, and Arena crashed (EXC_BAD_ACCESS at 0x8, Composition
+  Controller thread). `captureDeviceNames()` now lists them once per process
+  and again on Rescan Inputs, behind a mutex. Nothing that takes milliseconds
+  goes in the constructor.
+- **Resolume reads a source's output as straight alpha** (0.5-alpha white
+  written premultiplied arrived at 64/255). The composite writes straight;
+  `sptest --alpha` checks it. The demo's `plugin.js` mirrors it. The graticule
+  writes alpha 1, so it is opaque dark grey over a transparent Background:
+  known, unchanged.
+- **Resolume draws the same instant several times** with the same SetTime.
+  `HostClock` reports a step under `kRepeatSeconds` (0.5 ms) as a repeat, and
+  the canvas then neither decays nor deposits, and the meters step by zero.
+  A zero step is **no fall**, not the whole of it (`Analyser`: `dt <= 0`
+  returns the held value; it used to snap to target). More than
+  `kMaxRepeats` (8) in a row is a stopped clock, and every draw counts again. `sptest --repeat` and verify's `--frame` byte compare check it.
+- **The host clock's unit is measured** (`source/HostClock.h`): the host's step
+  against steady_clock, settled after four frames agree, on the wall clock until
+  then. A host that never calls SetTime runs on wall time. The 0.25 s step cap
+  still applies. The old one-step guess could lock a thousand times out.
 - **FFGL cannot supply this.** Its only audio input is `FF_USAGE_FFT` — N
   magnitude bins of a **mono sum**, no phase, no channels, no time domain. That
   is why spasis opens its own capture device, and why the host path is a

@@ -77,6 +77,31 @@ only be caught by looking at it.
 
 ## Traps
 
+### ☠️ Arena tears one instance down while it builds the next: keep the constructor fast
+
+Opening a Spasis source from a preset crashed Arena 7.29 on macOS **every
+time, in every release up to 0.1.2**, user-saved presets included. No other
+plugin in the fleet did it, because no other spent milliseconds constructing.
+
+Arena 7.29 deinitialises a plugin on one thread while it instantiates the next
+on another, and opening from a preset does exactly that. The constructor used to
+list the capture devices, which starts a miniaudio context and asks the OS:
+20 to 30 ms on macOS. The old instance went, `FF_DEINITIALISE` deleted the SDK's
+prototype in the middle of `instantiateGL`, which then read a null
+`s_pPrototype` the moment the constructor returned (EXC_BAD_ACCESS at 0x8, in
+`instantiateGL`, on the Composition Controller thread). Measured with the race
+in Arena: a 16 ms constructor was overtaken by the teardown at 11 ms.
+
+`captureDeviceNames()` in `Spasis.cpp` now lists the devices once per process,
+and again only when someone presses Rescan Inputs, behind a mutex. The
+consequence for operators: a device plugged in after Arena starts appears only
+after Rescan Inputs. Four runs of `arena_presets.py check`, which opens every
+preset, gave no crash, where the old builds crashed four times in four. On
+Windows: in Arena 7.27.1 in a virtual machine with no graphics card, the CI build loads all four plugins with their 22 controls as they should be, draws, and lists all 21 presets, each recalling exactly, with no crash (the old builds weren't tried there).
+
+**Nothing that takes milliseconds goes in the constructor.** `installBundled`
+is there, at the end, and does its work once per process.
+
 ### FFGL gives you a mono spectrum and nothing else
 
 `FF_USAGE_FFT` is the whole audio API: N magnitude bins of a mono sum. No phase,
@@ -145,6 +170,63 @@ spent debugging a binary that had not been relinked. The fleet already has this
 one written down for `set -o pipefail` plus `grep -q`; it applies to any pipe
 whose reader exits early.
 
+### Resolume reads a source's output as straight alpha
+
+Measured in Arena 7.29: a source writing 0.5-alpha white premultiplied arrives
+at 64/255, not 128, so its alpha is applied a second time. (An effect's output
+is read premultiplied; a source's is not.) Up to 0.1.2 the composite wrote
+premultiplied colour, on the comment's assurance that Resolume composites
+premultiplied, and at the default Background of 0 every soft pixel of the trace,
+which is all of its persistence, came out darkened by its alpha squared.
+
+The composite now does "over" premultiplied, where it is a plain mix, and
+divides alpha out as the very last step. `sptest --alpha` requires every
+partial-alpha pixel over Background 0 to carry the trace's own colour,
+undarkened. The demo's composite in `demo/plugin.js` had the same fault and
+mirrors the fix.
+
+Known and unchanged: the graticule writes alpha 1, so over a transparent
+Background it is opaque dark-grey lines.
+
+### Resolume draws the same instant several times
+
+It renders one instant for its preview, its output and a thumbnail, with
+SetTime unchanged in between. Up to 0.1.2 the plugin reused the last frame's
+interval on every one of those draws, so each decayed the persistence and
+deposited the trace again, and the meters fell once per draw: in Arena the
+trails were a fraction of their set length, brighter than intended, and the
+release ran several times fast.
+
+`HostClock` now reports a step under `kRepeatSeconds` (0.5 ms) as a repeat;
+the canvas then redraws what is there without decaying or depositing, and the
+meters step by zero. A zero step in `Analyser` is **no fall**, not a jump to
+target: the latter would drop every falling meter straight to the signal on the
+second draw, so that in Resolume the release would never happen at all (the
+fleet shipped exactly that in compander). More than `kMaxRepeats` (8) in a row
+is a stopped clock, not one instant drawn for several views, and every draw
+counts again.
+
+`sptest --repeat` compares one draw against three, in memory; `verify.sh`
+does it again through `--frame` and the PNG on disk with settings the
+invariants don't use, and compares to the byte.
+
+### The host clock's unit has to be measured
+
+Resolume sends milliseconds; the harness, and any host that reads the header's
+silence as SI, sends seconds. Up to 0.1.2 the unit was guessed from the size of
+one step, and one step decided it for ever: a seconds host that stalled three
+seconds loading locked to milliseconds and ran a thousand times slow, and a
+milliseconds host whose first two calls came a fraction of a millisecond apart
+locked to seconds and ran a thousand times fast. Every frame then hit the
+0.25 s cap, so the persistence was gone in a frame and the meters dropped like
+stones.
+
+`source/HostClock.h` compares the host's step against steady_clock (about 1
+for seconds, about 1000 for milliseconds), needs four frames to agree, and runs
+on the wall clock until they do. A host that never calls SetTime runs on wall
+time. `sptest --clock` plays every host shape into it offline with a synthetic
+wall clock, then drives the plugin's own SetTime against the real one.
+
 ### The SDK's traps, all still live
 
 Every one of these is in fleet-notes and every one applies here: parameter names
@@ -200,6 +282,14 @@ can never fire, and the compiler deletes it. The bounds check goes **first**.
 `tools/sptest` drives the shipping classes. The invariant half needs no GL
 context; `--shaders` and `--sheet` create a headless CGL 4.1 core context.
 
+From 0.1.3 `tools/sptest/Host.cpp` also drives `SpasisPlugin` itself the way a
+host does (InitGL, SetTime, the host FFT buffer, ProcessOpenGL into a host
+framebuffer), because the bugs it exists for lived in the joins no direct call
+reaches. `--alpha`, `--repeat` and the SetTime half of `--clock` use it, and
+need a GL context; `--offline` skips them and says so. `--frame` renders one
+take of it to a PNG. Audio Input stays on `Resolume (mono)`, so nothing opens a
+device. All of it: 325 checks, 309 offline.
+
 The landmark tests are the point of the harness — they are what turns the
 paragraph at the top of this file into something a machine can check. See the
 table in README.md.
@@ -207,6 +297,57 @@ table in README.md.
 `--sheet` renders twelve display/shape/style combinations and fails any that
 come out blank or solid. It cannot tell you a picture is *right*, only that it
 is a picture; look at the files.
+
+---
+
+## Resolume's own preset menu, from 0.1.3
+
+Each source carries Arena-native presets and writes them into
+`Documents/Resolume Arena/Presets/Sources/SW Spasis <Name>/` (Avenue's own
+folder in Avenue) on first load: Phosphor Scope, Bar Ring, Particle Cloud,
+Amber Dome and Raster Wall on all four, plus Speaker Lobes on Rose.
+
+```
+presets/arena.json   (by hand: there is no Preset control, so no Presets.h and no table script)
+        │  arena_presets.py build .   (stoatworks-backend/resolume-presets)
+        ▼
+presets/arena/Sources/SW Spasis <Name>/*.xml
+        │  arena_presets_embed(spasis_core … SP01)   CMakeLists.txt
+        ▼
+compiled in; installBundled( &spasis::diag::info ) at the end of the constructor
+```
+
+`tools/verify.sh` checks the XML is current against arena.json; a machine
+without the stoatworks-backend checkout skips it and says the XML is unchecked.
+`source/ArenaPresets.{h,cpp}` and `cmake/ArenaPresets.cmake` are vendored: fix
+the master and re-run `resolume-presets/sync.sh`.
+
+The installer runs once per process and only in Arena or Avenue. It keeps a
+ledger in Application Support / %APPDATA%, never deletes, and never overwrites a
+file it didn't write or one the user has edited since.
+`STOATWORKS_ARENA_PRESETS=off` stops it writing anything.
+
+Traps:
+
+- **`keep` is what a preset must not reset.** The kit writes every control it
+  isn't told to keep at its default. Spasis keeps Audio Input, Speakers, Max
+  Channels and the host's `Audio` buffer, so a preset sets the look and never
+  touches what a source listens to.
+- **`Lobes` is in every source's schema**, because it is declared on all four so
+  the parameter ids line up across the suite. Only Rose uses it; every preset
+  but Speaker Lobes sets it to Field.
+- **Choices are written by option name**, from `presets/arena-schema.json`,
+  which is harvested from Arena itself.
+- **Every preset sets Background to 0.** That is the case the straight-alpha
+  fix is for, and the one where the opaque graticule shows.
+- **The installer never removes a preset you drop.** Remove one from arena.json
+  and its file stays on every machine that already has it.
+
+What the host has checked: in Arena 7.29 on macOS every preset on all four
+sources is listed in the preset menu and recalls exactly the values
+`presets/arena.json` asks for (`arena_presets.py check`), in four runs with no
+crash. That check sets values and reads them back; it never looks at the
+picture. On Windows: in Arena 7.27.1 in a virtual machine with no graphics card, the CI build loads all four plugins with their 22 controls as they should be, draws, and lists all 21 presets, each recalling exactly, with no crash (the old builds weren't tried there).
 
 ---
 
@@ -240,7 +381,9 @@ cannot be explained in words on the output. They are distinguished from a
 crashed plugin by the graticule brightening instead, which is the most an API
 with no text can honestly do. The diagnostics log carries the actual reason.
 
-**Opening the device off the render thread.** `Capture::open()` runs inside
+**Opening the device off the render thread.** (Listing the devices is a
+different job, and from 0.1.3 it is out of the constructor; see the first
+trap.) `Capture::open()` runs inside
 `ProcessOpenGL`, so choosing an input blocks Arena's render thread for as long
 as CoreAudio takes — long enough, measured, that parameter writes issued in that
 window are dropped by the host. It is a one-off cost when the operator picks a

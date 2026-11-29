@@ -8,14 +8,24 @@
 > width reading stops agreeing with `|S|/(|M|+|S|)` at any landmark. Both drive
 > the analysis code that ships.
 >
-> **It runs in Resolume Arena on macOS and Windows, and it hasn't done a show
-> yet.** All four sources load and register in Arena 7.27.1 on both platforms,
-> expose their controls correctly, and have captured live audio from a real
-> CoreAudio device. What *hasn't* happened is a real desk feeding a proper
-> multichannel layout in front of an audience, and the first time it met a live
-> rig it turned up five bugs in a plugin that had already passed three hundred
-> offline checks. Check it in your own rig before you trust it in front of an
-> audience.
+> **v0.1.3 fixes a crash: up to v0.1.2, opening a Spasis source from a preset
+> crashed Arena 7.29 on macOS, every time,** your own saved presets included.
+> If you use presets with Spasis, update. Four preset runs in Arena 7.29 on
+> macOS opened with no crash, where the old builds crashed four times in four.
+> Whether the old builds crash the same way on Windows, and whether v0.1.3 is
+> clear of it there: in Arena 7.27.1 in a virtual machine with no graphics card, the CI build loads all four plugins with their 22 controls as they should be, draws, and lists all 21 presets, each recalling exactly, with no crash (the old builds weren't tried there).
+>
+> **It runs in Resolume Arena, and it hasn't done a show yet.** v0.1.3 has been
+> loaded in Arena 7.29 on macOS, where all four sources list every preset in
+> Resolume's own menu and recall exactly the values each should. That check sets
+> values and reads them back; it never looks at the picture. v0.1.3 on Windows:
+> in Arena 7.27.1 in a virtual machine with no graphics card, the CI build loads all four plugins with their 22 controls as they should be, draws, and lists all 21 presets, each recalling exactly, with no crash (the old builds weren't tried there). Earlier releases loaded and registered in Arena 7.27.1 on
+> macOS and Windows, exposed their controls correctly, and captured live audio
+> from a real CoreAudio device. What *hasn't* happened is a real desk feeding a
+> proper multichannel layout in front of an audience, and the first time it met
+> a live rig it turned up five bugs in a plugin that had already passed three
+> hundred offline checks. Check it in your own rig before you trust it in front
+> of an audience.
 
 Four audio sources for Resolume Arena and Avenue that draw the **shape of the
 stereo and surround field** (where the energy is pointing, how wide each part
@@ -49,6 +59,59 @@ out of one set of controls that behaves the same way in all four plugins.
 <sub>Every image is rendered by `sptest`, the offline harness, from a synthetic
 programme rather than captured from a Resolume screen. Regenerate them with
 `./build/sptest --sheet docs/sheet 2`.</sub>
+
+### Fixed in v0.1.3
+
+- **Opening a source from a preset no longer crashes Arena.** Arena 7.29 tears
+  the old instance down on one thread while it builds the new one on another,
+  and every Spasis source listed the machine's audio devices as it was built,
+  which took 20 to 30 ms: long enough for the teardown to pull the plugin out
+  from under it. The device list is now read once per Arena session, and again
+  when you press **Rescan Inputs**. So a device plugged in after Arena has
+  started appears in **Audio Input** only after you press Rescan Inputs.
+- **Trails over a transparent background.** With **Background** at 0, every
+  soft part of the trace, which is all of its persistence trail, was darkened
+  by its own alpha twice, so the trails almost vanished over whatever was
+  underneath. Spasis now writes straight alpha, which is what Resolume reads
+  from a source. The browser demo had the same fault and is fixed too.
+- **Trails and meters at the speed you set.** Resolume draws each instant
+  several times (preview, output, thumbnail). Each of those draws decayed the
+  trail and moved the meters on, so trails were a fraction of their
+  **Persistence** and the meters fell several times too fast. A repeated draw
+  now redraws what is already there.
+- **The host's clock.** Spasis guessed the unit of Resolume's clock from one
+  step at load, and one odd step could leave it a thousand times out for the
+  life of the source. It now measures the host's clock against the real one,
+  and a host that never sends a time runs on real time.
+
+Still as before: the graticule is drawn at full opacity, so over a transparent
+Background it shows as opaque dark-grey lines rather than blending.
+
+### Presets in Resolume's preset menu
+
+Spasis has no Preset control of its own, so every preset in Resolume's preset
+menu (the dropdown at the top of the source's panel) is Arena-only. From v0.1.3
+each source has five, and Rose has a sixth:
+
+- **Phosphor Scope**: circle, oscilloscope, a long green trail.
+- **Bar Ring**: circle, bars, round a wide hole, in blue.
+- **Particle Cloud**: circle, particles, in violet.
+- **Amber Dome**: half circle, bars, in amber.
+- **Raster Wall**: the whole frame, bars, with a short trail.
+- **Speaker Lobes** (Rose only): circle, bars, one lobe per speaker.
+
+All of them leave the Background at 0, so the display composites over
+whatever is underneath. There's nothing to install: the first time Arena or
+Avenue loads Spasis, it writes them into
+`Documents/Resolume Arena/Presets/Sources/SW Spasis Field/` (and `… Rose/`,
+`… Width/`, `… Tonal/`; Avenue's own folder in Avenue) before Resolume reads
+that folder. Loaded anywhere but Resolume, it writes nothing. They set the look
+and leave the audio alone: **Audio Input**, **Speakers**, **Max Channels** and
+Resolume's own **Audio** buffer stay as they are, so picking a preset never
+changes what a source is listening to. Spasis only replaces a preset it wrote
+and you haven't changed: edit one and yours stays, delete one and it stays
+gone. Delete a source's folder to get all of its back, or set
+`STOATWORKS_ARENA_PRESETS=off` to stop it writing anything.
 
 ## Why it captures its own audio
 
@@ -194,7 +257,16 @@ tools/verify.sh
 | `--fallback` | the host-FFT path leaves field, rose and width **empty** rather than inventing them |
 | `--ring` | the capture ring drops the oldest audio, never the newest, and counts the drops exactly |
 | `--shaders` | every shader compiles on this driver, with the driver's own message when one does not |
+| `--alpha` | over Background 0, every soft pixel of the trace carries the trace's own colour, undarkened, with its coverage in alpha alone (straight alpha, as Resolume reads a source) |
+| `--repeat` | the same instant drawn three times is the same picture, to the byte, as drawing it once, and a clock stuck at one time still animates |
+| `--clock` | the host clock's unit is measured, not guessed: every host shape through `HostClock` offline, then the plugin's own SetTime against the real clock with a millisecond host whose first two calls arrive a fraction of a millisecond apart |
+| `--frame` | one take through the whole plugin as a host drives it (InitGL, SetTime, the host FFT buffer, ProcessOpenGL) to a PNG; `verify.sh` renders three settings once and drawn three times an instant, and compares the files to the byte |
 | `--sheet` | renders twelve displays and fails any that come out blank or solid |
+
+`./build/sptest` runs 325 checks; `--offline` runs the 309 that need no GL
+context, and says which it skipped. `verify.sh` also checks that the preset XML
+compiled in is current against `presets/arena.json` (skipped, and said so, on a
+machine without the stoatworks-backend checkout).
 
 ## Licence
 

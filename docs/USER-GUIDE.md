@@ -14,12 +14,26 @@ meter bridge.
 | **Spasis Width** | Stereo width against frequency. |
 | **Spasis Tonal** | Tonal balance. Resolume shows it as `SW Spasis Tonal`; the file is `Spasis Balance.bundle`. |
 
+> **This is v0.1.3, and it fixes a crash.** Up to v0.1.2, opening a Spasis source from a
+> preset crashed Arena 7.29 on macOS every time, your own saved presets included. If you use
+> presets with Spasis, update. The fix changes when the device list is read: see
+> [Rescan Inputs](#setting-the-audio-up). v0.1.3 also fixes trails that almost vanished over a
+> transparent background, trails and meters that ran fast because Resolume draws each instant
+> more than once, and a guess at the host's clock that could leave it a thousand times out. It
+> adds [presets to Resolume's own menu](#presets-in-resolumes-preset-menu).
+>
+> **v0.1.3 has been loaded in Arena 7.29 on macOS.** Four runs opening every preset gave no
+> crash, where the old builds crashed four times in four, and all four sources list every
+> preset in Resolume's own menu and recall exactly the values each should. That check sets
+> values and reads them back; it never looks at the picture. v0.1.3 on Windows, the crash
+> included: in Arena 7.27.1 in a virtual machine with no graphics card, the CI build loads all four plugins with their 22 controls as they should be, draws, and lists all 21 presets, each recalling exactly, with no crash (the old builds weren't tried there).
+>
 > **Before you rely on this:** the main claim, that one law reproduces the goniometer
 > engineers already own and keeps working past two channels, is measured rather than just
-> asserted. 296 offline checks cover the FFT against a direct DFT to within −80 dB, a
-> hard-panned channel landing at exactly 45°, width agreeing with `|S|/(|M|+|S|)` at every
-> landmark and generalising to six channels, and the capture ring dropping the oldest sample
-> and never the newest.
+> asserted. 325 checks (309 of them need no GPU) cover the FFT against a direct DFT to within
+> −80 dB, a hard-panned channel landing at exactly 45°, width agreeing with `|S|/(|M|+|S|)` at
+> every landmark and generalising to six channels, the capture ring dropping the oldest sample
+> and never the newest, and the plugin itself driven the way Resolume drives it.
 >
 > **It has never been fed by a real desk, and it has never done a show.** A microphone and a
 > silent loopback aren't a 5.1 stem feed, so the layouts, the rose and the width plot have
@@ -70,9 +84,15 @@ plus `Resolume (mono)` at the top.
   [BlackHole](https://existential.audio/blackhole/), a Dante Virtual Soundcard, or an
   interface with the desk feeding it.
 
-**Rescan Inputs** re-reads the device list. Press it after plugging something in. Devices are
-remembered by name rather than by position, so a rescan won't silently move your selection
-onto a different box.
+**Rescan Inputs** re-reads the device list. From v0.1.3 Spasis reads the list **once per Arena
+session**, when the first Spasis source is made, and again only when you press Rescan Inputs.
+So a device you plug in after Arena has started **won't appear in Audio Input until you press
+Rescan Inputs**, in the source you want to use it in. Sources you add after that see it too.
+(Up to v0.1.2 every new source read the list for itself, and the time that took is what
+crashed Arena when a source was opened from a preset.)
+
+Devices are remembered by name rather than by position, so a rescan won't silently move your
+selection onto a different box.
 
 **Speakers** tells Spasis what the channels *mean*:
 
@@ -131,12 +151,28 @@ Four displays × three shapes × three styles is thirty-six pictures out of one 
 | **Rotation** | 0.5 | Turns the whole plot through a full turn. The centre default is upright; either end is a half turn. |
 | **Persistence** | 0.6 | How long previous frames stay, as a **half-life from 20 ms to about two seconds**. It never reaches truly instantaneous — 20 ms at the bottom of the travel is roughly one frame — and the top of the travel is a long phosphor trail. |
 | **Hue** · **Saturation** · **Brightness** | 0.5 · 0.65 · 1.0 | The trace colour. |
-| **Background** | 0 | Background opacity. At zero the background is transparent, so only the trace and graticule composite over whatever is underneath. |
+| **Background** | 0 | Background opacity. At zero the background is transparent, so only the trace and graticule composite over whatever is underneath. The graticule is drawn fully opaque, so over a transparent background it shows as solid dark-grey lines. |
 | **Lobes** | Field | **Rose only.** *Field* draws energy against direction as one continuous shape; *Speakers* draws a lobe per speaker. |
 
 A parameter change never clears the capture ring, so nothing goes blank while you are dialling
 something in. A change of *geometry* does clear the persistence trail, or the old shape would
 smear into the new one.
+
+Two things changed in v0.1.3 that you may notice in a show you built on an earlier version:
+
+- **Trails over a transparent background are as bright as the trace.** Up to v0.1.2 every soft
+  part of the trace (which is all of the persistence trail) was darkened by its own
+  transparency a second time on its way to Resolume, so at Background 0 the trails almost
+  vanished over the layer underneath. Spasis now hands Resolume straight alpha, which is what it
+  reads from a source.
+- **Persistence and the meters run at the speed you set.** Resolume draws each instant several
+  times, for its preview, its output and its thumbnails. Each of those draws used to decay the
+  trail and move the meters on, so trails were a fraction of their set length and the meters
+  fell several times too fast. A repeated draw now just redraws what's there. If you had turned
+  Persistence up to make up for it, turn it back down.
+
+Spasis also no longer guesses the unit of the host's clock from a single step. It measures it
+against the real clock, and a host that never sends a time at all runs on real time.
 
 ![Rose, circle, bars — energy by direction](sheet/rose-circle-bars.png)
 
@@ -161,7 +197,48 @@ It's the display that shows a mono-ed bottom end at a glance.
 
 ![Balance, raster, bars](sheet/balance-raster-bars.png)
 
+## Presets in Resolume's preset menu
+
+Spasis has no Preset control of its own, so every preset in Resolume's preset menu (the
+dropdown at the top of the source's panel) is one Spasis adds for Arena and Avenue. From v0.1.3
+each of the four sources has five, and Rose has a sixth:
+
+| Preset | Look |
+|---|---|
+| **Phosphor Scope** | Circle, Scope, a long green phosphor trail. |
+| **Bar Ring** | Circle, Bars, round a wide hole in the middle, in blue. |
+| **Particle Cloud** | Circle, Particles, in violet. |
+| **Amber Dome** | Half Circle, Bars, in amber: the front half, for a surround layout. |
+| **Raster Wall** | Raster, Bars, across the whole frame with a short trail. |
+| **Speaker Lobes** | **Rose only.** Circle, Bars, with Lobes on *Speakers*: one lobe per speaker. |
+
+Each sets the whole look (Shape, Style, Gain, Thickness, Inner Radius, Rotation, Persistence,
+Hue, Saturation, Brightness, Background and Lobes), and every one leaves **Background at 0**, so
+the display composites over whatever is underneath (with the graticule as solid dark-grey
+lines; see [the controls](#the-controls)).
+
+They leave the audio alone: **Audio Input**, **Speakers**, **Max Channels** and Resolume's own
+**Audio** buffer stay as they are. Picking a preset never changes which device a source is
+listening to or what layout it assumes.
+
+There's nothing to install. The first time Arena or Avenue loads Spasis, it writes them into
+`Documents/Resolume Arena/Presets/Sources/SW Spasis Field/`, `SW Spasis Rose/`,
+`SW Spasis Width/` and `SW Spasis Tonal/` (Avenue's own folder in Avenue) before Resolume reads
+that folder. Loaded anywhere but Resolume, it writes nothing.
+
+Spasis only replaces a preset it wrote and you haven't changed. Edit one and yours stays; delete
+one and it stays gone. Delete a source's folder to get all of its presets back, or set
+`STOATWORKS_ARENA_PRESETS=off` in the environment Resolume starts in to stop it writing anything.
+
 ## If it looks wrong
+
+**Arena quits when you open a Spasis preset.** On macOS that's v0.1.2 or earlier, and it
+happens with any preset, including ones you saved yourself. Update to v0.1.3. On Windows:
+in Arena 7.27.1 in a virtual machine with no graphics card, the CI build loads all four plugins with their 22 controls as they should be, draws, and lists all 21 presets, each recalling exactly, with no crash (the old builds weren't tried there).
+
+**A device you've just plugged in isn't in Audio Input.** Press **Rescan Inputs**. Spasis
+reads the device list once per Arena session, so nothing plugged in after Arena started is
+listed until you do.
 
 **Three of the four show only the graticule.** Audio Input is still on `Resolume (mono)`.
 That path physically can't supply what Field, Rose and Width need, so they draw an empty
